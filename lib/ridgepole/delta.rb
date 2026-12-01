@@ -448,6 +448,10 @@ change_column_comment(#{table_name.inspect}, #{column_name.inspect}, #{comment.i
         append_change_column(table_name, column_name, attrs, buf)
       end
 
+      (delta[:change_null] || {}).each do |column_name, null|
+        append_change_column_null(table_name, column_name, null, buf)
+      end
+
       (delta[:delete] || {}).each do |column_name, attrs|
         append_remove_column(table_name, column_name, attrs, buf)
       end
@@ -504,6 +508,18 @@ rename_column(#{table_name.inspect}, #{from_column_name.inspect}, #{to_column_na
       else
         buf.puts(<<-RUBY)
 change_column(#{table_name.inspect}, #{column_name.inspect}, #{type.inspect}, #{inspect_options_include_default_proc(options)})
+      RUBY
+      end
+    end
+
+    def append_change_column_null(table_name, column_name, null, buf)
+      if @options[:bulk_change]
+        buf.puts(<<-RUBY)
+  t.change_null(#{column_name.inspect}, #{null.inspect})
+      RUBY
+      else
+        buf.puts(<<-RUBY)
+change_column_null(#{table_name.inspect}, #{column_name.inspect}, #{null.inspect})
       RUBY
       end
     end

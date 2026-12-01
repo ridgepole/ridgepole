@@ -34,8 +34,8 @@ describe 'Ridgepole::Client#diff -> migrate' do
       expect(subject.dump).to match_ruby actual_dsl
 
       expect(delta.script).to match_fuzzy erbh(<<-ERB)
-        change_column("users", "age", :integer, **#{{ comment: 'age', null: true, default: nil }})
         change_column("users", "email", :text, **#{{ null: false, comment: 'Primary email', default: nil }})
+        change_column_null("users", "age", true)
         change_column_comment("users", "name", "Full name")
       ERB
 
@@ -53,8 +53,8 @@ describe 'Ridgepole::Client#diff -> migrate' do
 
       expect(delta.script).to match_fuzzy erbh(<<-ERB)
         change_table("users", bulk: true) do |t|
-          t.change("age", :integer, **#{{ comment: 'age', null: true, default: nil }})
           t.change("email", :text, **#{{ null: false, comment: 'Primary email', default: nil }})
+          t.change_null("age", true)
         end
         change_column_comment("users", "name", "Full name")
       ERB

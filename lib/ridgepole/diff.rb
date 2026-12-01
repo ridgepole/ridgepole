@@ -263,6 +263,9 @@ module Ridgepole
           if changed_attrs
             if comment_only_change?(from_attrs, to_attrs)
               column_comments[column_name] = to_attrs[:options][:comment]
+            elsif null_only_change?(from_attrs, to_attrs)
+              definition_delta[:change_null] ||= {}
+              definition_delta[:change_null][column_name] = to_attrs[:options][:null]
             else
               definition_delta[:change] ||= {}
               definition_delta[:change][column_name] = changed_attrs
@@ -744,6 +747,21 @@ module Ridgepole
       comment2 = attrs2.fetch(:options).delete(:comment)
 
       attrs1 == attrs2 && comment1 != comment2
+    end
+
+    # On PostgreSQL, `change_column` always emits `ALTER COLUMN ... TYPE`, even when the type is unchanged.
+    # That makes PostgreSQL rebuild the constraints that depend on the column (and verify CHECK constraints
+    # against the whole table), so emit `change_column_null` (`SET NOT NULL` / `DROP NOT NULL`) instead.
+    def null_only_change?(attrs1, attrs2)
+      return false unless Ridgepole::ConnectionAdapters.postgresql?
+
+      attrs1 = attrs1.merge(options: attrs1.fetch(:options, {}).dup)
+      attrs2 = attrs2.merge(options: attrs2.fetch(:options, {}).dup)
+
+      null1 = attrs1.fetch(:options).delete(:null)
+      null2 = attrs2.fetch(:options).delete(:null)
+
+      null1 != null2 && compare_column_attrs(attrs1, attrs2)
     end
 
     def normalize_default_proc_options!(opts1, opts2)
