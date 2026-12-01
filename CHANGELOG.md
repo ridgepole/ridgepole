@@ -2,6 +2,10 @@
 
 ## 3.2
 
+### 3.2.9 (2026/12/02)
+
+- On PostgreSQL, emit `change_column_null` instead of `change_column` for null-only column changes. [pull#768](https://github.com/ridgepole/ridgepole/pull/768)
+
 ### 3.2.8 (2026/11/04)
 
 - On PostgreSQL, add `validate: false` check constraints after `create_table` so that they stay NOT VALID on new tables. [pull#758](https://github.com/ridgepole/ridgepole/pull/758)
