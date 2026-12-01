@@ -139,7 +139,7 @@ describe 'Ridgepole::Client#diff -> migrate' do
       expect(subject.dump).to match_ruby actual_dsl
       expect(delta.script).to match_fuzzy <<-RUBY
         change_table("employee_clubs", bulk: true) do |t|
-          t.change("club_id", :integer, **#{{ null: true, default: nil }})
+          t.change_null("club_id", true)
         end
 
         change_table("employees", bulk: true) do |t|
