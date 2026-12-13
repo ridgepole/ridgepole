@@ -71,12 +71,20 @@ describe 'Ridgepole::Client#diff -> migrate' do
         end
       ERB
     end
+    # NOTE: Since Rails 8.2, the default primary key on PostgreSQL is an identity column,
+    # so the `bigserial` primary key converted by `change_column` is dumped with `id: :bigserial`.
+    let(:expected_dump) do
+      erbh(<<-ERB)
+        create_table "employees", <%= i cond('>= 8.2.0.a', 'id: :bigserial') %>, force: :cascade do |t|
+        end
+      ERB
+    end
 
     it {
       delta = subject.diff(expected_dsl)
       expect(delta.differ?).to be_truthy
       delta.migrate
-      expect(subject.dump).to match_ruby expected_dsl
+      expect(subject.dump).to match_ruby expected_dump
     }
   end
 
