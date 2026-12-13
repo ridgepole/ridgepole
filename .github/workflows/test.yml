@@ -123,9 +123,12 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
+      # NOTE: `needs.test.result` is "success" only when all matrix jobs succeed.
+      # The jobs API returns only 30 jobs per page by default, so it cannot be used
+      # to check all matrix jobs without pagination.
       - name: Check test conclusion
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TEST_RESULT: ${{ needs.test.result }}
         run: |
-          gh api /repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs \
-          | jq -e '.jobs | map(select(.name | test("^test ")).conclusion) | any(. != "success") | not'
+          echo "test result: ${TEST_RESULT}"
+          test "${TEST_RESULT}" = "success"
