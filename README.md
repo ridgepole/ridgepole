@@ -15,6 +15,8 @@ It defines DB schema using [Rails DSL](http://guides.rubyonrails.org/migrations.
 >
 > * [pistachio](https://github.com/winebarrel/pistachio): for PostgreSQL
 > * [hazel](https://github.com/winebarrel/hazel): for SQLite
+>
+> **Experimental:** [munagi](https://github.com/winebarrel/munagi) — a Ridgepole-style schema tool for PostgreSQL and MySQL that uses the Rails schema DSL, compiled to a native binary (no Ruby/Rails needed at run time).
 
 > [!warning]
 > The order of columns when exporting has changed in Rails 8.1. https://github.com/rails/rails/pull/53281
