@@ -22,6 +22,10 @@ module Ridgepole
     def rename_table_indexes(*)
       # Nothing to do
     end
+
+    def rename_column_indexes(*)
+      # Nothing to do. Ridgepole::Diff finds the indexes to rename
+    end
   end
 end
 

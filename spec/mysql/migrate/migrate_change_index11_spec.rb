@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 describe 'Ridgepole::Client#diff -> migrate', condition: %i[mysql57 mysql80] do
-  # Active Record renames an index that has the conventional name together with its column
   [false, true].each do |bulk_change|
     context "when rename columns of index that has the conventional name (bulk_change: #{bulk_change})" do
       let(:actual_dsl) do
@@ -58,8 +57,15 @@ describe 'Ridgepole::Client#diff -> migrate', condition: %i[mysql57 mysql80] do
 
         it {
           delta = subject.diff(renamed_dsl)
-          expect(delta.script).not_to match(/index/)
+          expect(delta.script).not_to match(/remove_index|add_index|t\.index/)
+          expect(delta.migrate(noop: true).last.scan(/index_employees_on_\w+/)).to eq %w[
+            index_employees_on_first_name_and_last_name index_employees_on_first_name2_and_last_name2
+            index_employees_on_first_name index_employees_on_first_name2
+          ]
           delta.migrate
+          expect(subject.dump).to include(
+            'name: "index_employees_on_first_name2_and_last_name2"', 'name: "index_employees_on_first_name2"', 'name: "idx"'
+          )
           expect(subject.diff(renamed_dsl).differ?).to be_falsy
         }
       end

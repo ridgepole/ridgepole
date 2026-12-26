@@ -544,8 +544,8 @@ remove_column(#{table_name.inspect}, #{column_name.inspect})
     end
 
     def append_rename_indices(table_name, delta, buf)
-      (delta[:rename] || {}).each do |to_index_name, from_index_name|
-        append_rename_index(table_name, to_index_name, from_index_name, buf)
+      (delta[:rename] || {}).each do |from_index_name, to_index_name|
+        append_rename_index(table_name, from_index_name, to_index_name, buf)
       end
     end
 
@@ -572,7 +572,7 @@ add_index(#{table_name.inspect}, #{column_name.inspect}, **#{options.inspect})
       end
     end
 
-    def append_rename_index(table_name, to_index_name, from_index_name, buf)
+    def append_rename_index(table_name, from_index_name, to_index_name, buf)
       if @options[:bulk_change]
         buf.puts(<<-RUBY)
   t.rename_index(#{from_index_name.inspect}, #{to_index_name.inspect})
