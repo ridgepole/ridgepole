@@ -154,4 +154,37 @@ describe 'Ridgepole::Client#diff -> migrate' do
       expect { delta.migrate }.to raise_error(RuntimeError)
     }
   end
+
+  context 'when delete null option of virtual column' do
+    let(:actual_dsl) do
+      <<-RUBY
+        create_table "books", force: :cascade do |t|
+          t.string   "title"
+          t.virtual "title_length", type: :integer, null: false, as: "length(`title`)", stored: true
+          t.virtual "upper_title", type: :string, null: false, as: "upper(`title`)"
+        end
+      RUBY
+    end
+
+    let(:expected_dsl) do
+      <<-RUBY
+        create_table "books", force: :cascade do |t|
+          t.string   "title"
+          t.virtual "title_length", type: :integer, as: "length(`title`)", stored: true
+          t.virtual "upper_title", type: :string, as: "upper(`title`)"
+        end
+      RUBY
+    end
+
+    before { subject.diff(actual_dsl).migrate }
+    subject { client }
+
+    it {
+      delta = subject.diff(expected_dsl)
+      expect(delta.differ?).to be_truthy
+      expect(subject.dump).to match_ruby actual_dsl
+      delta.migrate
+      expect(subject.dump).to match_ruby expected_dsl
+    }
+  end
 end
