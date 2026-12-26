@@ -24,6 +24,7 @@ jobs:
           - "3.3"
           - "3.4"
           - "4.0"
+          - "4.1"
         env:
           - MYSQL57
           - MYSQL80
@@ -45,10 +46,12 @@ jobs:
           - { ruby: "3.3", gemfile: activerecord_6.1.gemfile }
           - { ruby: "3.4", gemfile: activerecord_6.1.gemfile }
           - { ruby: "4.0", gemfile: activerecord_6.1.gemfile }
+          - { ruby: "4.1", gemfile: activerecord_6.1.gemfile }
           # activerecord 7.0
           - { ruby: "3.3", gemfile: activerecord_7.0.gemfile }
           - { ruby: "3.4", gemfile: activerecord_7.0.gemfile }
           - { ruby: "4.0", gemfile: activerecord_7.0.gemfile }
+          - { ruby: "4.1", gemfile: activerecord_7.0.gemfile }
           # activerecord 7.2
           - { ruby: "2.7", gemfile: activerecord_7.2.gemfile }
           - { ruby: "3.0", gemfile: activerecord_7.2.gemfile }
@@ -69,7 +72,7 @@ jobs:
       BUNDLE_GEMFILE: gemfiles/${{ matrix.gemfile }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
