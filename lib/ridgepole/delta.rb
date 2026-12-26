@@ -490,9 +490,12 @@ rename_column(#{table_name.inspect}, #{from_column_name.inspect}, #{to_column_na
       type = attrs.fetch(:type)
       options = attrs[:options] || {}
 
+      # `change_column` keeps the current comment if it isn't specified
+      options = options.except(:comment) if @options[:skip_column_comment_change]
+
       # Fix for https://github.com/rails/rails/commit/7f0567b43b73b1bd1a16bfac9cd32fcbf1321b51
       if Ridgepole::ConnectionAdapters.mysql?
-        options[:comment] = nil unless options.key?(:comment)
+        options[:comment] = nil if !options.key?(:comment) && !@options[:skip_column_comment_change]
 
         # Generated/virtual columns cannot have DEFAULT values in MySQL.
         # cf. https://github.com/ridgepole/ridgepole/issues/482
