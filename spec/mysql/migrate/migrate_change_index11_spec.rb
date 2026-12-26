@@ -70,5 +70,74 @@ describe 'Ridgepole::Client#diff -> migrate', condition: %i[mysql57 mysql80] do
         }
       end
     end
+
+    context "when both definitions omit the index name (bulk_change: #{bulk_change})" do
+      let(:actual_dsl) { <<-RUBY }
+        create_table "employees", force: :cascade do |t|
+          t.string "first_name"
+          t.index ["first_name"]
+        end
+      RUBY
+
+      let(:renamed_dsl) { <<-RUBY }
+        create_table "employees", force: :cascade do |t|
+          t.string "first_name2", renamed_from: "first_name"
+          t.index ["first_name2"]
+        end
+      RUBY
+
+      before { subject.diff(actual_dsl).migrate }
+      subject { client(bulk_change: bulk_change) }
+
+      it {
+        Ridgepole::Client.diff(actual_dsl, renamed_dsl, bulk_change: bulk_change).migrate
+        expect(subject.dump).to include 'name: "index_employees_on_first_name2"'
+      }
+    end
+
+    context "when the new conventional name is already used (bulk_change: #{bulk_change})" do
+      let(:actual_dsl) { <<-RUBY }
+        create_table "employees", force: :cascade do |t|
+          t.string "first_name"
+          t.string "last_name"
+          t.index ["first_name"]
+          t.index ["last_name"], name: "index_employees_on_first_name2"
+        end
+      RUBY
+
+      let(:last_name_options) { ', name: "index_employees_on_first_name2"' }
+
+      let(:renamed_dsl) { <<-RUBY }
+        create_table "employees", force: :cascade do |t|
+          t.string "first_name2", renamed_from: "first_name"
+          t.string "last_name"
+          t.index ["first_name2"]
+          t.index ["last_name"]#{last_name_options}
+        end
+      RUBY
+
+      before { subject.diff(actual_dsl).migrate }
+      subject { client(bulk_change: bulk_change) }
+
+      it 'keeps the current names' do
+        subject.diff(renamed_dsl).migrate
+        expect(subject.dump).to include(
+          '["first_name2"], name: "index_employees_on_first_name"', '["last_name"], name: "index_employees_on_first_name2"'
+        )
+        expect(subject.diff(renamed_dsl).differ?).to be_falsy
+      end
+
+      context 'when the index using the name has no name in the definition' do
+        let(:last_name_options) { '' }
+
+        it 'keeps the current names' do
+          subject.diff(renamed_dsl).migrate
+          expect(subject.dump).to include(
+            '["first_name2"], name: "index_employees_on_first_name"', '["last_name"], name: "index_employees_on_first_name2"'
+          )
+          expect(subject.diff(renamed_dsl).differ?).to be_falsy
+        end
+      end
+    end
   end
 end
