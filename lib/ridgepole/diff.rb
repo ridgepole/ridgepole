@@ -453,7 +453,7 @@ module Ridgepole
       from_columns = columns.map { |col| renames[col] || col }
       conventional_name = conventional_index_name(table_name, from_columns)
       # `from_index_name` is an array of columns if the name is omitted in `from`, too
-      from_index_name = conventional_name if from_index_name.is_a?(Array)
+      from_index_name = conventional_index_name(table_name, from_index_name) if from_index_name.is_a?(Array)
       return if from_columns == columns || from_index_name != conventional_name
 
       indices_delta[:rename] ||= {}
