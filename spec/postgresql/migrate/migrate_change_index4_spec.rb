@@ -37,11 +37,19 @@ describe 'Ridgepole::Client#diff -> migrate' do
 
         it {
           delta = subject.diff(renamed_dsl)
-          expect(delta.script).not_to match(/remove_index|add_index|t\.index/)
+          expect(delta.script).not_to match(/index/)
+          expect(delta.migrate(noop: true).last).not_to match(/index/i)
           delta.migrate
           expect(subject.dump).to include both_name, first_name, 'name: "idx"'
           expect(subject.diff(renamed_dsl).differ?).to be_falsy
         }
+
+        it 'does not need a connection to compare' do
+          allow(Ridgepole::ConnectionAdapters).to receive_messages(mysql?: false, postgresql?: false)
+          allow(ActiveRecord::Base).to receive(:connection).and_raise(ActiveRecord::ConnectionNotEstablished)
+          delta = Ridgepole::Client.diff(actual_dsl, renamed_dsl, bulk_change: bulk_change)
+          expect(delta.script).not_to match(/index/)
+        end
       end
 
       context 'when index names are omitted' do
