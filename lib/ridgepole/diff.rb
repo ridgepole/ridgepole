@@ -102,9 +102,11 @@ module Ridgepole
       table_delta = {}
 
       scan_options_change(table_name, from[:options], to[:options], table_delta)
+      from_index_columns = (from[:indices] || {}).transform_values { |attrs| attrs[:column_name].dup }
       scan_definition_change(from[:definition], to[:definition], from[:indices], table_name, from[:options], table_delta)
       apply_column_renames_to_indices(from[:indices], table_delta.dig(:definition, :rename))
       scan_indices_change(table_name, from[:indices], to[:indices], to[:definition], table_delta, from[:options], to[:options])
+      scan_index_names_change(table_name, from_index_columns, to[:indices], table_delta)
       scan_foreign_keys_change(from[:foreign_keys], to[:foreign_keys], table_delta, @options)
       scan_check_constraints_change(from[:check_constraints], to[:check_constraints], table_delta)
       scan_exclusion_constraints_change(from[:exclusion_constraints], to[:exclusion_constraints], table_delta)
@@ -438,6 +440,43 @@ module Ridgepole
       end
 
       table_delta[:indices] = indices_delta unless indices_delta.empty?
+    end
+
+    # Active Record renames an index that has the conventional name together with its column,
+    # so give the index its name back if the name is specified explicitly.
+    def scan_index_names_change(table_name, from_index_columns, to, table_delta)
+      renames = table_delta.dig(:definition, :rename)
+      return unless renames && to
+      # On MySQL, `change_table` with `bulk: true` does not rename indexes
+      return if @options[:bulk_change] && Ridgepole::ConnectionAdapters.mysql?
+
+      from_index_columns.each do |index_name, columns|
+        next unless columns.is_a?(Array) && to.key?(index_name)
+        next if table_delta.dig(:indices, :add, index_name)
+
+        renamed_index_name = index_name_after_column_renames(table_name, index_name, columns, renames)
+        next if renamed_index_name == index_name
+
+        table_delta[:indices] ||= {}
+        table_delta[:indices][:rename] ||= {}
+        table_delta[:indices][:rename][index_name] = renamed_index_name
+      end
+    end
+
+    # See ActiveRecord::ConnectionAdapters::SchemaStatements#rename_column_indexes
+    def index_name_after_column_renames(table_name, index_name, columns, renames)
+      connection = ActiveRecord::Base.connection
+
+      # renames: { new_column_name => old_column_name }
+      renames.each do |new_column_name, old_column_name|
+        next unless columns.include?(old_column_name)
+
+        conventional_name = connection.index_name(table_name, column: columns)
+        columns = columns.map { |col| col == old_column_name ? new_column_name : col }
+        index_name = connection.index_name(table_name, column: columns) if index_name == conventional_name
+      end
+
+      index_name
     end
 
     def target?(table_name)

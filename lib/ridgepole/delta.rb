@@ -399,6 +399,7 @@ change_table_comment(#{table_name.inspect}, #{table_comment.inspect})
           append_delete_indices(table_name, indices, buf)
           append_change_definition(table_name, definition, buf)
           append_change_definition(table_name, primary_key_definition, buf)
+          append_rename_indices(table_name, indices, buf)
           append_add_indices(table_name, indices, buf)
         end
       end
@@ -542,6 +543,12 @@ remove_column(#{table_name.inspect}, #{column_name.inspect})
       end
     end
 
+    def append_rename_indices(table_name, delta, buf)
+      (delta[:rename] || {}).each do |to_index_name, from_index_name|
+        append_rename_index(table_name, to_index_name, from_index_name, buf)
+      end
+    end
+
     def append_delete_indices(table_name, delta, buf)
       (delta[:delete] || {}).each do |index_name, attrs|
         append_remove_index(table_name, index_name, attrs, buf)
@@ -561,6 +568,18 @@ remove_column(#{table_name.inspect}, #{column_name.inspect})
       else
         buf.puts(<<-RUBY)
 add_index(#{table_name.inspect}, #{column_name.inspect}, **#{options.inspect})
+      RUBY
+      end
+    end
+
+    def append_rename_index(table_name, to_index_name, from_index_name, buf)
+      if @options[:bulk_change]
+        buf.puts(<<-RUBY)
+  t.rename_index(#{from_index_name.inspect}, #{to_index_name.inspect})
+      RUBY
+      else
+        buf.puts(<<-RUBY)
+rename_index(#{table_name.inspect}, #{from_index_name.inspect}, #{to_index_name.inspect})
       RUBY
       end
     end
