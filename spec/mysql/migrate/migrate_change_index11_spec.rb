@@ -139,5 +139,37 @@ describe 'Ridgepole::Client#diff -> migrate', condition: %i[mysql57 mysql80] do
         end
       end
     end
+
+    context "when another column of the index is dropped (bulk_change: #{bulk_change})" do
+      let(:actual_dsl) { <<-RUBY }
+        create_table "employees", force: :cascade do |t|
+          t.string "first_name"
+          t.string "last_name"
+          t.index ["first_name", "last_name"]
+        end
+      RUBY
+
+      let(:renamed_dsl) { <<-RUBY }
+        create_table "employees", force: :cascade do |t|
+          t.string "first_name2", renamed_from: "first_name"
+          t.index ["first_name2"]
+        end
+      RUBY
+
+      before { subject.diff(actual_dsl).migrate }
+      subject { client(bulk_change: bulk_change) }
+
+      it 'keeps the current name' do
+        subject.diff(renamed_dsl).migrate
+        expect(subject.dump).to include '["first_name2"], name: "index_employees_on_first_name_and_last_name"'
+        expect(subject.diff(renamed_dsl).differ?).to be_falsy
+      end
+
+      it 'keeps the current name if both definitions omit the index name' do
+        Ridgepole::Client.diff(actual_dsl, renamed_dsl, bulk_change: bulk_change).migrate
+        expect(subject.dump).to include '["first_name2"], name: "index_employees_on_first_name_and_last_name"'
+        expect(subject.diff(renamed_dsl).differ?).to be_falsy
+      end
+    end
   end
 end
