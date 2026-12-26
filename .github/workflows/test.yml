@@ -71,8 +71,8 @@ jobs:
     env:
       BUNDLE_GEMFILE: gemfiles/${{ matrix.gemfile }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1.351.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
@@ -93,7 +93,7 @@ jobs:
         env:
           RUBYOPT: --enable-frozen-string-literal
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: true
@@ -103,7 +103,7 @@ jobs:
           # then fails the job when keybase.io is unavailable.
           use_pypi: true
       - name: Upload test results to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results
