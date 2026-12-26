@@ -2,7 +2,7 @@
 
 ## 3.2
 
-### 3.2.11 (Unreleased)
+### 3.2.11 (2026/12/26)
 
 - Keep the comment of a changed column with `--skip-column-comment-change`. [pull#780](https://github.com/ridgepole/ridgepole/pull/780)
 
