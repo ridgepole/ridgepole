@@ -2,6 +2,11 @@
 
 ## 3.2
 
+### 3.2.10 (Unreleased)
+
+- Don't recreate indexes when `order` or `opclass` is a hash. [pull#774](https://github.com/ridgepole/ridgepole/pull/774)
+- Don't recreate indexes with `length`, `order` or `opclass` when their columns are renamed or dropped.
+
 ### 3.2.9 (2026/12/02)
 
 - On PostgreSQL, emit `change_column_null` instead of `change_column` for null-only column changes. [pull#768](https://github.com/ridgepole/ridgepole/pull/768)

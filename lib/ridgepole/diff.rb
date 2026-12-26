@@ -307,7 +307,10 @@ module Ridgepole
           modified_indices = []
 
           from_indices.each do |name, attrs|
-            modified_indices << name if attrs[:column_name].is_a?(Array) && attrs[:column_name].delete(column_name)
+            next unless attrs[:column_name].is_a?(Array) && attrs[:column_name].delete(column_name)
+
+            modified_indices << name
+            update_index_column_options!(attrs[:options]) { |opts| opts.except(column_name.to_sym) }
           end
 
           # In PostgreSQL, the index is deleted when the column is deleted
@@ -356,6 +359,19 @@ module Ridgepole
         next unless attrs[:column_name].is_a?(Array)
 
         attrs[:column_name] = attrs[:column_name].map { |col| rename_map[col] || col }
+        update_index_column_options!(attrs[:options]) do |opts|
+          opts.transform_keys { |col| (rename_map[col.to_s] || col).to_sym }
+        end
+      end
+    end
+
+    # Keep the options that have column names as keys in line with `column_name`
+    def update_index_column_options!(options)
+      %i[length order opclass].each do |key|
+        next unless options[key].is_a?(Hash)
+
+        options[key] = yield(options[key])
+        options.delete(key) if options[key].empty?
       end
     end
 
