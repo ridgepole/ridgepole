@@ -378,6 +378,7 @@ module Ridgepole
     def scan_indices_change(table_name, from, to, to_columns, table_delta, _from_table_options, to_table_options)
       from = (from || {}).dup
       to = (to || {}).dup
+      from_index_names = from.keys
       indices_delta = {}
 
       to.each do |index_name, to_attrs|
@@ -439,6 +440,8 @@ module Ridgepole
         end
       end
 
+      reject_index_name_collisions!(table_name, from_index_names, to.keys, indices_delta)
+
       table_delta[:indices] = indices_delta unless indices_delta.empty?
     end
 
@@ -448,10 +451,26 @@ module Ridgepole
 
       # renames: { new_column_name => old_column_name }
       from_columns = columns.map { |col| renames[col] || col }
-      return if from_columns == columns || from_index_name != conventional_index_name(table_name, from_columns)
+      conventional_name = conventional_index_name(table_name, from_columns)
+      # `from_index_name` is an array of columns if the name is omitted in `from`, too
+      from_index_name = conventional_name if from_index_name.is_a?(Array)
+      return if from_columns == columns || from_index_name != conventional_name
 
       indices_delta[:rename] ||= {}
       indices_delta[:rename][from_index_name] = conventional_index_name(table_name, columns)
+    end
+
+    # Keep the current name if the new one is used by another index
+    def reject_index_name_collisions!(table_name, from_index_names, to_index_names, indices_delta)
+      return unless indices_delta[:rename]
+
+      remaining_index_names = from_index_names - (indices_delta[:delete] || {}).keys
+      used_names = (remaining_index_names + to_index_names.grep(String)).map do |name|
+        name.is_a?(Array) ? conventional_index_name(table_name, name) : name
+      end
+
+      indices_delta[:rename].reject! { |_from_name, to_name| used_names.include?(to_name) }
+      indices_delta.delete(:rename) if indices_delta[:rename].empty?
     end
 
     # `Ridgepole::Client.diff` can be called without a connection, so don't use `ActiveRecord::Base.connection`
