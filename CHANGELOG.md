@@ -2,7 +2,7 @@
 
 ## 3.2
 
-### 3.2.10 (Unreleased)
+### 3.2.10 (2026/12/26)
 
 - Don't recreate indexes when `order` or `opclass` is a hash. [pull#774](https://github.com/ridgepole/ridgepole/pull/774)
 - Don't recreate indexes with `length`, `order` or `opclass` when their columns are renamed or dropped. [pull#775](https://github.com/ridgepole/ridgepole/pull/775)
