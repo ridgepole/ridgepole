@@ -66,12 +66,30 @@ module Ridgepole
         end
 
         options[:length] = options[:length].compact.symbolize_keys if options[:length]
+        normalize_index_column_options!(column_name, options) if column_name.is_a?(Array)
 
         @__definition[table_name][:indices][idx] = {
           column_name: column_name,
           options: options,
         }
       end
+
+      # The schema dumper writes `order: :desc` for `order: { created_at: :desc }` and leaves out `:asc`
+      # (it does the same with `opclass`), so use one form for both to prevent diff.
+      def normalize_index_column_options!(column_names, options)
+        %i[order opclass].each do |key|
+          next unless options[key]
+
+          options[key] = column_names.to_h { |name| [name, options[key]] } unless options[key].is_a?(Hash)
+          options[key] = options[key].symbolize_keys
+        end
+
+        return unless options[:order]
+
+        options[:order] = options[:order].reject { |_, direction| direction == :asc }
+        options.delete(:order) if options[:order].empty?
+      end
+      private :normalize_index_column_options!
 
       def add_foreign_key(from_table, to_table, options = {})
         from_table = from_table.to_s
