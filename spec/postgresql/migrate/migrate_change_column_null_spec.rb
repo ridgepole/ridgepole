@@ -157,4 +157,21 @@ describe 'Ridgepole::Client#diff -> migrate' do
       expect(subject.dump).to match_ruby expected_dsl
     }
   end
+
+  context 'when null: true is specified explicitly for virtual column', condition: '>= 7.0' do
+    subject { client }
+
+    let(:dsl) do
+      <<-RUBY
+        create_table "users", force: :cascade do |t|
+          t.string "name"
+          t.virtual "upper_name", type: :string, null: true, as: "upper((name)::text)", stored: true
+        end
+      RUBY
+    end
+
+    before { subject.diff(dsl).migrate }
+
+    it { expect(subject.diff(dsl).differ?).to be_falsey }
+  end
 end

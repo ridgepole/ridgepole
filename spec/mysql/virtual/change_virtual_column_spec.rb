@@ -150,8 +150,8 @@ describe 'Ridgepole::Client#diff -> migrate' do
       delta = subject.diff(expected_dsl)
       expect(delta.differ?).to be_truthy
       expect(subject.dump).to match_ruby actual_dsl
-      # NOTE: bulk_change does not support generated columns `DEFAULT NULL`.
-      expect { delta.migrate }.to raise_error(RuntimeError)
+      delta.migrate
+      expect(subject.dump).to match_ruby expected_dsl
     }
   end
 
@@ -186,5 +186,103 @@ describe 'Ridgepole::Client#diff -> migrate' do
       delta.migrate
       expect(subject.dump).to match_ruby expected_dsl
     }
+  end
+
+  [false, true].each do |bulk_change|
+    context "when change nullability of virtual column (bulk_change: #{bulk_change})" do
+      let(:actual_dsl) do
+        <<-RUBY
+          create_table "books", force: :cascade do |t|
+            t.string   "title"
+            t.virtual "lower_title", type: :string, null: false, as: "lower(`title`)", stored: true
+            t.virtual "title_length", type: :integer, null: false, comment: "DEFAULT NULL", as: "length(`title`)", stored: true
+            t.virtual "upper_title", type: :string, null: false, comment: "DEFAULT NULL", as: "upper(`title`)"
+          end
+        RUBY
+      end
+
+      let(:expected_dsl) do
+        <<-RUBY
+          create_table "books", force: :cascade do |t|
+            t.string   "title"
+            t.virtual "lower_title", type: :string, as: "lower(`title`)", stored: true
+            t.virtual "title_length", type: :integer, comment: "DEFAULT NULL", as: "length(`title`)", stored: true
+            t.virtual "upper_title", type: :string, comment: "DEFAULT NULL", as: "upper(`title`)"
+          end
+        RUBY
+      end
+
+      before { client.diff(actual_dsl).migrate }
+      subject { client(bulk_change: bulk_change) }
+
+      it 'drops NOT NULL' do
+        delta = subject.diff(expected_dsl)
+        expect(delta.differ?).to be_truthy
+        delta.migrate
+        expect(subject.dump).to match_ruby expected_dsl
+        expect(subject.diff(expected_dsl).differ?).to be_falsey
+      end
+
+      it 'drops NOT NULL and changes the expression' do
+        dsl = expected_dsl.sub('length(`title`)', 'char_length(`title`)').sub('upper(`title`)', 'reverse(`title`)')
+        subject.diff(dsl).migrate
+        expect(subject.dump).to match_ruby dsl
+      end
+
+      it 'changes the expression of a nullable column' do
+        subject.diff(expected_dsl).migrate
+        dsl = expected_dsl.sub('length(`title`)', 'char_length(`title`)').sub('upper(`title`)', 'reverse(`title`)')
+        subject.diff(dsl).migrate
+        expect(subject.dump).to match_ruby dsl
+      end
+
+      it 'keeps DEFAULT NULL of a normal column changed together' do
+        dsl = expected_dsl.sub('t.string   "title"', 't.string   "title", limit: 100')
+        delta = subject.diff(dsl)
+        _, sql = delta.migrate(noop: true)
+        expect(sql).to include('`title` varchar(100) DEFAULT NULL')
+        delta.migrate
+        expect(subject.dump).to match_ruby dsl
+      end
+    end
+  end
+
+  context 'when change virtual timestamp column' do
+    let(:actual_dsl) do
+      <<-RUBY
+        create_table "books", force: :cascade do |t|
+          t.timestamp "published_at"
+          t.virtual "expires_at", type: :timestamp, null: false, as: "`published_at`", stored: true
+        end
+      RUBY
+    end
+
+    let(:expected_dsl) { actual_dsl.sub('null: false, ', '') }
+
+    before { subject.diff(actual_dsl).migrate }
+    subject { client }
+
+    it {
+      delta = subject.diff(expected_dsl)
+      expect(delta.differ?).to be_truthy
+      delta.migrate
+      expect(subject.diff(expected_dsl).differ?).to be_falsey
+    }
+  end
+
+  context 'when null: true is specified explicitly for virtual column' do
+    let(:dsl) do
+      <<-RUBY
+        create_table "books", force: :cascade do |t|
+          t.string   "title"
+          t.virtual "upper_title", type: :string, null: true, as: "upper(`title`)", stored: true
+        end
+      RUBY
+    end
+
+    before { subject.diff(dsl).migrate }
+    subject { client }
+
+    it { expect(subject.diff(dsl).differ?).to be_falsey }
   end
 end
