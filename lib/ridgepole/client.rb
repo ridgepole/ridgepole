@@ -10,11 +10,12 @@ module Ridgepole
       # XXX: If the required processing in class method?
       @options[:index_removed_drop_column] = true if !@options.key?(:index_removed_drop_column) && (Ridgepole::DefaultsLimit.adapter == :postgresql)
 
-      Ridgepole::ExecuteExpander.expand_execute(ActiveRecord::Base.connection, @options)
+      Ridgepole::ExecuteExpander.expand_execute(ActiveRecord::Base.connection)
       @dumper = Ridgepole::Dumper.new(@options)
       @parser = Ridgepole::DSLParser.new(@options)
       @diff = Ridgepole::Diff.new(@options)
 
+      require 'ridgepole/ext/abstract_mysql_adapter/generated_column_default' if Ridgepole::ConnectionAdapters.mysql?
       require 'ridgepole/ext/abstract_mysql_adapter/dump_auto_increment' if @options[:mysql_dump_auto_increment]
       require 'ridgepole/ext/schema_dumper/disable_sort_columns' if @options[:disable_sort_columns]
     end
