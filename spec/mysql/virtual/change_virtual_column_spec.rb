@@ -247,27 +247,30 @@ describe 'Ridgepole::Client#diff -> migrate' do
     end
   end
 
-  context 'when change virtual timestamp column' do
-    let(:actual_dsl) do
-      <<-RUBY
-        create_table "books", force: :cascade do |t|
-          t.timestamp "published_at"
-          t.virtual "expires_at", type: :timestamp, null: false, as: "`published_at`", stored: true
-        end
-      RUBY
+  # NOTE: MySQL 5.7 always makes generated timestamp columns NOT NULL if explicit_defaults_for_timestamp is off.
+  { 1 => %i[mysql57 mysql80], 0 => :mysql80 }.each do |explicit_defaults, cond|
+    context "when change virtual timestamp column (explicit_defaults_for_timestamp: #{explicit_defaults})", condition: cond do
+      let(:actual_dsl) do
+        <<-RUBY
+          create_table "books", force: :cascade do |t|
+            t.timestamp "published_at"
+            t.virtual "expires_at", type: :timestamp, null: false, as: "`published_at`", stored: true
+          end
+        RUBY
+      end
+
+      let(:expected_dsl) { actual_dsl.sub('null: false, ', '') }
+
+      before { subject.diff(actual_dsl).migrate }
+      subject { client({}, { variables: { explicit_defaults_for_timestamp: explicit_defaults } }) }
+
+      it {
+        delta = subject.diff(expected_dsl)
+        expect(delta.differ?).to be_truthy
+        delta.migrate
+        expect(subject.diff(expected_dsl).differ?).to be_falsey
+      }
     end
-
-    let(:expected_dsl) { actual_dsl.sub('null: false, ', '') }
-
-    before { subject.diff(actual_dsl).migrate }
-    subject { client }
-
-    it {
-      delta = subject.diff(expected_dsl)
-      expect(delta.differ?).to be_truthy
-      delta.migrate
-      expect(subject.diff(expected_dsl).differ?).to be_falsey
-    }
   end
 
   context 'when null: true is specified explicitly for virtual column' do
