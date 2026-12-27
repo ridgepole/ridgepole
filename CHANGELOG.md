@@ -5,7 +5,7 @@
 ### 3.2.12 (Unreleased)
 
 - Treat a missing `null` of a generated column as `null: true`, as for other columns. Removing `null: false` from a generated column now drops `NOT NULL`. [pull#783](https://github.com/ridgepole/ridgepole/pull/783)
-- On MySQL, fix `Incorrect usage of DEFAULT and generated column` when changing a nullable generated column that has a comment, or with `--bulk-change`.
+- On MySQL, fix `Incorrect usage of DEFAULT and generated column` when changing a nullable generated column that has a comment, or with `--bulk-change`. [pull#784](https://github.com/ridgepole/ridgepole/pull/784)
 
 ### 3.2.11 (2026/12/26)
 
