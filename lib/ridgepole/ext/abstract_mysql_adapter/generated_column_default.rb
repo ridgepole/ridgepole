@@ -14,7 +14,10 @@ module Ridgepole
           return super unless options[:as]
 
           # Without a default, Rails puts NULL before AS for timestamp, which is a syntax error.
-          sql << super(+'', options.except(:default)).delete_prefix(' NULL')
+          # Move it to the end, as timestamp is NOT NULL without it if explicit_defaults_for_timestamp is off.
+          definition = super(+'', options.except(:default))
+          definition = "#{definition.delete_prefix(' NULL')} NULL" if definition.start_with?(' NULL')
+          sql << definition
         end
       end
     end
