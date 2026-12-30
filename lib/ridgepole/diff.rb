@@ -109,6 +109,7 @@ module Ridgepole
       scan_check_constraints_change(from[:check_constraints], to[:check_constraints], table_delta)
       scan_exclusion_constraints_change(from[:exclusion_constraints], to[:exclusion_constraints], table_delta)
       scan_unique_constraints_change(from[:unique_constraints], to[:unique_constraints], table_delta)
+      table_delta[:bulk_change] = true if foreign_key_index_replaced?(from, table_delta)
 
       unless table_delta.empty?
         delta[:change] ||= {}
@@ -613,6 +614,24 @@ module Ridgepole
       end
 
       table_delta[:foreign_keys] = foreign_keys_delta unless foreign_keys_delta.empty?
+    end
+
+    # MySQL refuses to drop the only index of a foreign key, but a single ALTER TABLE can replace it
+    def foreign_key_index_replaced?(from, table_delta)
+      return false unless Ridgepole::ConnectionAdapters.mysql?
+      return false unless table_delta.dig(:indices, :add) && table_delta.dig(:indices, :delete)
+
+      remaining_indices = from[:indices].values - table_delta[:indices][:delete].values
+      remaining_columns = remaining_indices.map { |attrs| Array(attrs[:column_name]) }
+      remaining_columns << Array(from[:options][:primary_key] || 'id') unless from[:options][:id] == false
+
+      deleted_foreign_keys = table_delta.dig(:foreign_keys, :delete) || {}
+      foreign_keys = (from[:foreign_keys] || {}).except(*deleted_foreign_keys.keys)
+
+      foreign_keys.each_value.any? do |attrs|
+        fk_columns = Array(attrs[:options][:column] || "#{attrs[:to_table].singularize}_id")
+        remaining_columns.none? { |columns| columns.first(fk_columns.size) == fk_columns }
+      end
     end
 
     def scan_check_constraints_change(from, to, table_delta)

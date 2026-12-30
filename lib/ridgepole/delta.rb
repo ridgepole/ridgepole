@@ -395,12 +395,14 @@ change_table_comment(#{table_name.inspect}, #{table_comment.inspect})
       column_comments = attrs[:column_comments] || {}
 
       if !definition.empty? || !indices.empty? || !primary_key_definition.empty?
-        append_change_table(table_name, buf) do
-          append_delete_indices(table_name, indices, buf)
-          append_change_definition(table_name, definition, buf)
-          append_change_definition(table_name, primary_key_definition, buf)
-          append_rename_indices(table_name, indices, buf)
-          append_add_indices(table_name, indices, buf)
+        with_bulk_change(attrs[:bulk_change]) do
+          append_change_table(table_name, buf) do
+            append_delete_indices(table_name, indices, buf)
+            append_change_definition(table_name, definition, buf)
+            append_change_definition(table_name, primary_key_definition, buf)
+            append_rename_indices(table_name, indices, buf)
+            append_add_indices(table_name, indices, buf)
+          end
         end
       end
 
@@ -428,6 +430,14 @@ change_table_comment(#{table_name.inspect}, #{table_comment.inspect})
 change_column_comment(#{table_name.inspect}, #{column_name.inspect}, #{comment.inspect})
         RUBY
       end
+    end
+
+    def with_bulk_change(bulk_change)
+      options_orig = @options
+      @options = @options.merge(bulk_change: true) if bulk_change
+      yield
+    ensure
+      @options = options_orig
     end
 
     def append_change_table(table_name, buf)
