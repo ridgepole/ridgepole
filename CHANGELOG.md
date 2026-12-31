@@ -2,6 +2,11 @@
 
 ## 3.2
 
+### 3.2.13 (Unreleased)
+
+- On MySQL, removing `collation:` from a `text` or `enum` column now resets it to the collation of the table. Previously it had no effect and the same `change_column` ran on every apply. [pull#788](https://github.com/ridgepole/ridgepole/pull/788)
+- With `--mysql-change-table-options`, change the charset and collation of a table before its columns. [pull#788](https://github.com/ridgepole/ridgepole/pull/788)
+
 ### 3.2.12 (2026/12/27)
 
 - Treat a missing `null` of a generated column as `null: true`, as for other columns. Removing `null: false` from a generated column now drops `NOT NULL`. [pull#783](https://github.com/ridgepole/ridgepole/pull/783)
