@@ -10,5 +10,5 @@ Please do not open pull requests just to test or try out AI tools.
 
 <!--
 Please describe what happened in your own project, not a hypothetical case.
-If it is already described in an issue, just link the issue (e.g. "Fixes #123").
+If it is already described in an issue, just link the issue (e.g. "#123").
 -->
