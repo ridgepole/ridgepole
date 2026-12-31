@@ -23,6 +23,11 @@ It defines DB schema using [Rails DSL](http://guides.rubyonrails.org/migrations.
 >
 > If you do not want to sort the columns, use `--disable-sort-columns` option.
 
+> [!important]
+> Issues and pull requests for real problems you have run into in your own project are very welcome.
+>
+> Please do not open pull requests just to test or try out AI tools.
+
 <details>
 <summary>Note</summary>
 
