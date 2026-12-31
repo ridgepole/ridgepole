@@ -770,6 +770,12 @@ module Ridgepole
         to_attrs[:options].delete(:null)
       end
 
+      # On MySQL, `change_column` keeps the current collation if it isn't specified
+      if Ridgepole::ConnectionAdapters.mysql? && from_attrs[:options][:collation] && !to_attrs[:options].key?(:collation)
+        to_attrs = to_attrs.deep_dup
+        to_attrs[:options][:collation] = ActiveRecord.gem_version < Gem::Version.new('7.1.0') ? nil : :no_collation
+      end
+
       to_attrs
     end
 
