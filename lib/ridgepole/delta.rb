@@ -356,17 +356,22 @@ execute "ALTER TABLE #{ActiveRecord::Base.connection.quote_table_name(table_name
       buf.puts
     end
 
-    def append_change_table_raw_options(table_name, raw_table_options, table_charset, table_collation, buf)
+    def append_change_table_raw_options(table_name, raw_table_options, buf)
       if raw_table_options.blank?
         # Implicit engine is InnoDB in 6.1.0
         # related: https://github.com/rails/rails/pull/39365/files#diff-868f1dccfcbed26a288bf9f3fd8a39c863a4413ab0075e12b6805d9798f556d1R441
-        raw_table_options = +'ENGINE=InnoDB'
+        raw_table_options = 'ENGINE=InnoDB'
       end
 
-      raw_table_options << " DEFAULT CHARSET=#{table_charset}" if table_charset
-      raw_table_options << " COLLATE=#{table_collation}" if table_collation
-
       append_change_table_options(table_name, raw_table_options, buf)
+    end
+
+    def append_change_table_charset(table_name, table_charset, table_collation, buf)
+      options = []
+      options << "DEFAULT CHARSET=#{table_charset}" if table_charset
+      options << "COLLATE=#{table_collation}" if table_collation
+
+      append_change_table_options(table_name, options.join(' '), buf)
     end
 
     def append_change_table_comment(table_name, table_comment, buf)
@@ -394,6 +399,9 @@ change_table_comment(#{table_name.inspect}, #{table_comment.inspect})
       table_comment = attrs[:table_comment]
       column_comments = attrs[:column_comments] || {}
 
+      # A column without a collation gets the one of the table, so change the table first
+      append_change_table_charset(table_name, table_charset, table_collation, buf) if table_charset || table_collation
+
       if !definition.empty? || !indices.empty? || !primary_key_definition.empty?
         append_change_table(table_name, buf) do
           append_delete_indices(table_name, indices, buf)
@@ -409,10 +417,7 @@ change_table_comment(#{table_name.inspect}, #{table_comment.inspect})
       append_change_exclusion_constraints(table_name, exclusion_constraints, pre_buf, post_buf) unless exclusion_constraints.empty?
       append_change_unique_constraints(table_name, unique_constraints, pre_buf, post_buf) unless unique_constraints.empty?
 
-      if table_options || table_charset || table_collation
-        append_change_table_raw_options(table_name, table_options, table_charset, table_collation,
-                                        buf)
-      end
+      append_change_table_raw_options(table_name, table_options, buf) if table_options
 
       append_change_table_comment(table_name, table_comment, buf) if table_comment
       append_change_column_comments(table_name, column_comments, buf) unless column_comments.empty?

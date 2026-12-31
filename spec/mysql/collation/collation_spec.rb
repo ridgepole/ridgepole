@@ -76,6 +76,73 @@ describe 'Ridgepole::Client#diff -> migrate' do
     end
   end
 
+  context 'when change column (omit collation)' do
+    let(:actual_dsl) do
+      erbh(<<-ERB)
+        create_table "employee_clubs", id: { type: :bigint, unsigned: true }, force: :cascade do |t|
+          t.integer "club_id", null: false, unsigned: true
+          t.integer "emp_no", null: false
+          t.string  "string", null: false, collation: "ascii_bin"
+          t.text    "text", null: false, collation: "utf8mb4_bin"
+        end
+      ERB
+    end
+
+    let(:expected_dsl) do
+      erbh(<<-ERB)
+        create_table "employee_clubs", id: { type: :bigint, unsigned: true }, force: :cascade do |t|
+          t.integer "club_id", null: false, unsigned: true
+          t.integer "emp_no", null: false
+          t.string  "string", null: false
+          t.text    "text", null: false
+        end
+      ERB
+    end
+
+    before { subject.diff(actual_dsl).migrate }
+    subject { client }
+
+    specify do
+      delta = subject.diff(expected_dsl)
+      expect(delta.differ?).to be_truthy
+      expect(subject.dump).to match_ruby actual_dsl
+      delta.migrate
+      expect(subject.dump).to match_ruby expected_dsl
+      expect(subject.diff(expected_dsl).differ?).to be_falsey
+    end
+  end
+
+  context 'when change column (omit collation and change the table collation)' do
+    let(:actual_dsl) do
+      erbh(<<-ERB)
+        create_table "employee_clubs", force: :cascade, charset: "utf8mb4", collation: "utf8mb4_unicode_ci" do |t|
+          t.string "string", null: false, collation: "utf8mb4_bin"
+          t.text   "text", null: false, collation: "utf8mb4_bin"
+        end
+      ERB
+    end
+
+    let(:expected_dsl) do
+      erbh(<<-ERB)
+        create_table "employee_clubs", force: :cascade, charset: "utf8mb4", collation: "utf8mb4_bin" do |t|
+          t.string "string", null: false
+          t.text   "text", null: false
+        end
+      ERB
+    end
+
+    before { subject.diff(actual_dsl).migrate }
+    subject { client(dump_without_table_options: false, mysql_change_table_options: true) }
+
+    specify do
+      delta = subject.diff(expected_dsl)
+      expect(delta.differ?).to be_truthy
+      expect(subject.dump).to match_ruby actual_dsl
+      delta.migrate
+      expect(subject.dump).to match_ruby expected_dsl
+    end
+  end
+
   context 'when change column (change collation)' do
     let(:actual_dsl) do
       erbh(<<-ERB)
