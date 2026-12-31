@@ -505,6 +505,8 @@ module Ridgepole
       # cf. https://github.com/ridgepole/ridgepole/issues/482
       opts[:default] = nil if !opts.key?(:default) && !primary_key && attrs[:type] != :virtual
 
+      normalize_postgresql_integer_limit!(attrs) if Ridgepole::ConnectionAdapters.postgresql?
+
       if Ridgepole::ConnectionAdapters.mysql?
         opts[:unsigned] = false if !opts.key?(:unsigned) && attrs[:type] != :virtual
 
@@ -537,6 +539,23 @@ module Ridgepole
             opts[:limit] = 4_294_967_295
           end
         end
+      end
+    end
+
+    # PostgreSQL has only smallint, integer and bigint, so the limit of an integer column
+    # picks one of them: the schema dump never returns e.g. `t.integer "x", limit: 8`.
+    def normalize_postgresql_integer_limit!(attrs)
+      opts = attrs[:options]
+      return unless attrs[:type] == :integer && opts[:limit]
+
+      case opts[:limit]
+      when 1, 2
+        opts[:limit] = 2
+      when 3, 4
+        opts.delete(:limit)
+      when 5..8
+        attrs[:type] = :bigint
+        opts.delete(:limit)
       end
     end
 
